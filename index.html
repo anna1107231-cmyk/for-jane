@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>二胡簡譜放大器</title>
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 32px 36px;
+  font-family: "Microsoft JhengHei", sans-serif;
+  background: #eef1f5;
+  color: #1a202c;
+  display: flex;
+  align-items: flex-start;
+  gap: 32px;
+}
+
+/* 左側編輯面板 */
+.editor-panel {
+  width: 380px;
+  flex-shrink: 0;
+  background: #ffffff;
+  padding: 24px;
+  border-radius: 14px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+
+.editor-panel h2 {
+  margin: 0 0 12px 0;
+  font-size: 22px;
+}
+
+.editor-panel label {
+  display: block;
+  font-weight: bold;
+  margin-top: 14px;
+  font-size: 14px;
+}
+
+.editor-panel input[type="text"],
+.editor-panel textarea,
+.editor-panel select {
+  width: 100%;
+  margin-top: 6px;
+  padding: 9px 11px;
+  font-size: 15px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+}
+
+.editor-panel textarea {
+  height: 150px;
+  font-family: monospace;
+  line-height: 1.75;
+  resize: vertical;
+}
+
+.editor-panel input[type="checkbox"] {
+  width: auto;
+  margin-right: 6px;
+}
+
+.row-2 {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.row-2 > button {
+  flex: 1;
+  margin-top: 0;
+  padding: 9px 10px;
+  font-size: 14px;
+}
+
+.btn-primary {
+  width: 100%;
+  padding: 12px;
+  margin-top: 14px;
+  border: none;
+  border-radius: 8px;
+  background: #2868a8;
+  color: #fff;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.btn-primary:hover {
+  background: #194c82;
+}
+
+.btn-secondary {
+  border: 1px solid #94a3b8;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #1e293b;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.btn-secondary:hover {
+  background: #e2e8f0;
+}
+
+.setting-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px;
+  margin-top: 16px;
+}
+
+.setting-box > label:first-child {
+  margin-top: 0;
+}
+
+/* 快速輸入工具列 */
+.quick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.quick-btn {
+  padding: 5px 9px;
+  font-size: 13px;
+  font-weight: bold;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #0f172a;
+  cursor: pointer;
+}
+
+.quick-btn:hover {
+  background: #e0f2fe;
+  border-color: #0284c7;
+}
+
+.hint {
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.75;
+}
+
+/* 右側 A4 紙張與留白 */
+.a4-paper {
+  width: 210mm;
+  min-height: 297mm;
+  flex-shrink: 0;
+  padding: 18mm 20mm;
+  background: #ffffff;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+}
+
+.a4-paper.landscape {
+  width: 297mm;
+  min-height: 210mm;
+}
+
+.score-title {
+  text-align: center;
+  font-size: 34px;
+  font-weight: 900;
+  margin-bottom: 10px;
+  -webkit-text-stroke: 0.8px #000;
+}
+
+.score-info {
+  text-align: center;
+  font-size: 18px;
+  font-weight: bold;
+  margin-bottom: 28px;
+}
+
+.part {
+  margin-bottom: 34px;
+}
+
+.part-title {
+  font-size: 22px;
+  font-weight: bold;
+  margin-bottom: 14px;
+  border-bottom: 2px solid #000;
+  padding-bottom: 6px;
+}
+
+.part-title:empty {
+  display: none;
+}
+
+.score-container {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+
+.score-line {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  row-gap: 20px;
+}
+
+.measure {
+  display: inline-flex;
+  align-items: baseline;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.measure-content {
+  display: inline-flex;
+  align-items: baseline;
+  padding: 0 12px;
+  font-weight: 900;
+  -webkit-text-stroke: 5.5px #000;
+}
+
+/* 小節線 */
+.barline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 1.5em;
+  font-weight: normal;
+  -webkit-text-stroke: 0;
+}
+
+.bar-normal {
+  border-left: 3.5px solid #000;
+  width: 0;
+}
+
+.bar-double {
+  border-left: 7px double #000;
+  width: 0;
+}
+
+.bar-repeat {
+  font-family: serif;
+  font-size: 1.15em;
+  padding: 0 2px;
+}
+
+.ending-label {
+  font-size: 0.55em;
+  font-weight: bold;
+  align-self: flex-start;
+  margin-right: 2px;
+}
+
+/* 連續底線群組：每個音符各自一欄，上方音符+附點、中間底線、最下低音點 */
+.beam-run {
+  display: inline-flex;
+  align-items: baseline;
+  margin: 0 5px;
+}
+
+.note-col {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.note-top {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  padding: 0 4px;
+  position: relative;
+}
+
+.note-num {
+  position: relative;
+  line-height: 1.15;
+}
+
+.note-num.high::before {
+  content: "•";
+  position: absolute;
+  top: -0.58em;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.45em;
+  line-height: 1;
+  -webkit-text-stroke: 0;
+}
+
+/* 附點與數字拉開一點間距 */
+.dot-mark {
+  font-size: 0.78em;
+  line-height: 1;
+  margin-left: 0.18em;
+  -webkit-text-stroke: 0;
+}
+
+/* 減時線：在數字下方、低音點上方 */
+.lines-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5px;
+  width: 100%;
+  margin-top: 3px;
+}
+
+.line-bar {
+  display: block;
+  width: 100%;
+  height: 3.5px;
+  background: #000;
+  border-bottom: 3.5px solid #000;
+}
+
+/* 低音點：在減時線最下方 */
+.low-dot {
+  text-align: center;
+  font-size: 0.46em;
+  line-height: 0.9;
+  margin-top: 3.5px;
+  -webkit-text-stroke: 0;
+}
+
+.rest-token {
+  display: inline-block;
+  padding: 0 5px;
+  line-height: 1.15;
+}
+
+.slur-group,
+.tie-group {
+  display: inline-flex;
+  align-items: flex-start;
+  position: relative;
+  padding: 0.24em 4px 0;
+  margin-top: 0.12em;
+}
+
+.slur-group::before,
+.tie-group::before {
+  content: "";
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  top: 0;
+  height: 0.36em;
+  border-top: 3px solid #000;
+  border-radius: 50% 50% 0 0;
+}
+
+/* 列印樣式 */
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  body {
+    padding: 0;
+    margin: 0;
+    background: #fff;
+    display: block;
+  }
+
+  .editor-panel {
+    display: none !important;
+  }
+
+  .a4-paper {
+    width: 100%;
+    min-height: 0;
+    padding: 4mm;
+    box-shadow: none;
+  }
+
+  .score-line,
+  .measure {
+    break-inside: avoid;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- 左側控制區 -->
+<div class="editor-panel">
+  <h2>🎵 二胡簡譜放大器</h2>
+
+  <label>選擇或切換曲目</label>
+  <select id="songSelect"></select>
+
+  <div class="row-2">
+    <button type="button" class="btn-secondary" onclick="saveCurrentSong()">💾 儲存目前曲目</button>
+    <button type="button" class="btn-secondary" onclick="createNewSong()">➕ 新增樂譜</button>
+  </div>
+
+  <label>曲名</label>
+  <input type="text" id="titleInput" value="梅花三弄">
+
+  <label>演奏速度</label>
+  <input type="text" id="tempoInput" placeholder="例如：♩ = 120">
+
+  <label>拍號</label>
+  <input type="text" id="timeInput" value="4/4">
+
+  <label>調性</label>
+  <input type="text" id="keyInput" value="G調">
+
+  <div class="setting-box">
+    <label>第一部簡譜</label>
+    <div class="quick-bar" aria-label="快速插入符號">
+      <button type="button" class="quick-btn" onclick="insertText('v')">v 低音</button>
+      <button type="button" class="quick-btn" onclick="insertText('^')">^ 高音</button>
+      <button type="button" class="quick-btn" onclick="insertText('.')">. 附點</button>
+      <button type="button" class="quick-btn" onclick="insertText('_')">_ 1線</button>
+      <button type="button" class="quick-btn" onclick="insertText('__')">__ 2線</button>
+      <button type="button" class="quick-btn" onclick="insertText('/')">/ 斷底線</button>
+      <button type="button" class="quick-btn" onclick="insertText('[  ]')">[ ] 圓滑</button>
+      <button type="button" class="quick-btn" onclick="insertText('{  }')">{ } 延音</button>
+      <button type="button" class="quick-btn" onclick="insertText('|: ')">|:</button>
+      <button type="button" class="quick-btn" onclick="insertText(' :|')">:|</button>
+    </div>
+    <textarea id="part1"></textarea>
+
+    <label>第二部簡譜</label>
+    <textarea id="part2" placeholder="輸入第二部簡譜..."></textarea>
+
+    <label>
+      <input type="checkbox" id="showPart2">
+      顯示第二部
+    </label>
+  </div>
+
+  <div class="setting-box">
+    <label>音符字體大小：<span id="fontLabel">40</span> px</label>
+    <input type="range" id="fontSize" min="24" max="64" value="40">
+
+    <label>紙張方向</label>
+    <select id="orientation">
+      <option value="portrait">A4 直式</option>
+      <option value="landscape">A4 橫式</option>
+    </select>
+  </div>
+
+  <button type="button" class="btn-primary" onclick="renderAll()">更新樂譜</button>
+  <button type="button" class="btn-primary" onclick="printScore()">🖨️ 列印 / 存成 PDF</button>
+
+  <div class="setting-box hint">
+    <b>📖 符號與快捷鍵說明</b><br>
+    1～7：音符｜0：休止｜-：延長<br>
+    ^：高音點｜v：低音點｜.：附點<br>
+    _：1 條底線｜__：2 條底線<br>
+    相鄰底線會自動接線；想斷開底線可打 <code>/</code>（例如 <code>3_ / 2_</code>）<br>
+    [1 2 3]：圓滑線｜{1 1}：延音線<br>
+    <b>快捷鍵</b>（在第一部輸入框按）：<br>
+    <code>Alt+1</code> 低音v｜<code>Alt+2</code> 高音^｜<code>Alt+3</code> 附點.<br>
+    <code>Alt+4</code> 1底線_｜<code>Alt+5</code> 2底線__｜<code>Alt+6</code> 斷線/
+  </div>
+</div>
+
+<!-- 右側 A4 樂譜區 -->
+<div class="a4-paper" id="paper">
+  <div class="score-title" id="previewTitle">梅花三弄</div>
+  <div class="score-info" id="previewInfo"></div>
+
+  <div class="part">
+    <div class="part-title"></div>
+    <div class="score-container" id="preview1"></div>
+  </div>
+
+  <div class="part" id="part2Area">
+    <div class="part-title">第二部</div>
+    <div class="score-container" id="preview2"></div>
+  </div>
+</div>
+
+<script>
+// 程式內建預設曲目（可自行在這裡新增或修改預設譜）
+const DEFAULT_SONGS = [
+  {
+    id: "meihua",
+    title: "梅花三弄",
+    tempo: "",
+    time: "4/4",
+    key: "G調",
+    part1: `| 3 - - 5 | 6 - - 3_ 2_ | 1 6v. 1_ 2_ 3_ | 2 - 1 - |
+| 0 5v 6v 5 | 5 - 3. 2_ | 1 - - - | 1 - - - |
+|: [3_ 5] 6_ [3. 2_] | [1_ 2_] [3_ 6v_] 5v - | 6v [6v_ 1_] [2_ 1_] [5_ 6_] | 3 - - - |
+| [5_ 6] 1^_ [6. 3_] | [5_ 3_] [5_ 6_] 1 - | [6v_ 1_] [2_ 5_] 3 [2_ 3__ 2__] | 1 - - - |`,
+    part2: ""
+  },
+  {
+    id: "saima",
+    title: "賽馬",
+    tempo: "♩ = 120",
+    time: "2/4",
+    key: "G調",
+    part1: `|: 6 6 6 6 | 6 6 6 6 | 1 2 3 5 | 6 - - - :|
+| 5 3 2 1 | 2 3 5 3 | 2 1 6 1 | 2 - - - ||`,
+    part2: ""
+  }
+];
+
+const STORAGE_KEY = "erhu_score_library_v1";
+
+const songSelect = document.getElementById("songSelect");
+const titleInput = document.getElementById("titleInput");
+const tempoInput = document.getElementById("tempoInput");
+const timeInput = document.getElementById("timeInput");
+const keyInput = document.getElementById("keyInput");
+const part1 = document.getElementById("part1");
+const part2 = document.getElementById("part2");
+const showPart2 = document.getElementById("showPart2");
+const fontSize = document.getElementById("fontSize");
+const fontLabel = document.getElementById("fontLabel");
+const orientationSelect = document.getElementById("orientation");
+const paper = document.getElementById("paper");
+
+let songs = loadSongs();
+
+function loadSongs() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed;
+      }
+    }
+  } catch (e) {
+    // 忽略儲存讀取錯誤，改用預設曲目
+  }
+  return DEFAULT_SONGS.map(s => ({ ...s }));
+}
+
+function persistSongs() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(songs));
+  } catch (e) {
+    // 忽略儲存寫入錯誤
+  }
+}
+
+function refreshSongDropdown(selectedId) {
+  songSelect.innerHTML = "";
+  songs.forEach(song => {
+    const opt = document.createElement("option");
+    opt.value = song.id;
+    opt.textContent = song.title || "未命名樂譜";
+    if (song.id === selectedId) {
+      opt.selected = true;
+    }
+    songSelect.appendChild(opt);
+  });
+}
+
+function applySongToForm(song) {
+  if (!song) return;
+  titleInput.value = song.title || "";
+  tempoInput.value = song.tempo || "";
+  timeInput.value = song.time || "";
+  keyInput.value = song.key || "";
+  part1.value = song.part1 || "";
+  part2.value = song.part2 || "";
+  renderAll();
+}
+
+function saveCurrentSong() {
+  const currentId = songSelect.value;
+  const idx = songs.findIndex(s => s.id === currentId);
+  const updated = {
+    id: currentId || ("song_" + Date.now()),
+    title: titleInput.value.trim() || "未命名樂譜",
+    tempo: tempoInput.value,
+    time: timeInput.value,
+    key: keyInput.value,
+    part1: part1.value,
+    part2: part2.value
+  };
+
+  if (idx >= 0) {
+    songs[idx] = updated;
+  } else {
+    songs.push(updated);
+  }
+
+  persistSongs();
+  refreshSongDropdown(updated.id);
+  alert("已儲存「" + updated.title + "」");
+}
+
+function createNewSong() {
+  const newId = "song_" + Date.now();
+  const newSong = {
+    id: newId,
+    title: "新樂譜",
+    tempo: "",
+    time: "4/4",
+    key: "G調",
+    part1: "| 1 2 3 5 | 6 - - - |",
+    part2: ""
+  };
+  songs.push(newSong);
+  persistSongs();
+  refreshSongDropdown(newId);
+  applySongToForm(newSong);
+}
+
+// 在第一部輸入框游標處插入文字
+function insertText(str) {
+  const start = part1.selectionStart ?? part1.value.length;
+  const end = part1.selectionEnd ?? part1.value.length;
+  const before = part1.value.slice(0, start);
+  const after = part1.value.slice(end);
+
+  part1.value = before + str + after;
+  part1.focus();
+
+  const cursorOffset = str.includes("  ") ? start + 1 : start + str.length;
+  part1.setSelectionRange(cursorOffset, cursorOffset);
+  renderAll();
+}
+
+// 快捷鍵支援（不干擾一般打字與 Enter 換行）
+part1.addEventListener("keydown", function (e) {
+  if (!e.altKey || e.ctrlKey || e.metaKey) return;
+  const map = {
+    "1": "v",
+    "2": "^",
+    "3": ".",
+    "4": "_",
+    "5": "__",
+    "6": "/"
+  };
+  if (map[e.key]) {
+    e.preventDefault();
+    insertText(map[e.key]);
+  }
+});
+
+// 建立小節線
+function createBar(type) {
+  const bar = document.createElement("span");
+  bar.className = "barline";
+
+  if (type === "|") {
+    bar.classList.add("bar-normal");
+  } else if (type === "||") {
+    bar.classList.add("bar-double");
+  } else if (type === "|:") {
+    bar.classList.add("bar-repeat");
+    bar.textContent = "𝄆";
+  } else if (type === ":|") {
+    bar.classList.add("bar-repeat");
+    bar.textContent = "𝄇";
+  } else if (type === "|1" || type === "|2") {
+    bar.classList.add("bar-normal");
+    const label = document.createElement("span");
+    label.className = "ending-label";
+    label.textContent = type.slice(1);
+    bar.appendChild(label);
+  }
+  return bar;
+}
+
+function parseNoteToken(token) {
+  if (token === "/") {
+    return { kind: "break" };
+  }
+  if (token === "0" || token === "-") {
+    return { kind: "rest", text: token };
+  }
+  const m = token.match(/^([0-7])([v^._]*)$/);
+  if (!m) {
+    return { kind: "rest", text: token };
+  }
+  const mods = m[2] || "";
+  const hasDouble = mods.includes("__");
+  const hasSingle = !hasDouble && mods.includes("_");
+  return {
+    kind: "note",
+    num: m[1],
+    high: mods.includes("^"),
+    low: mods.includes("v"),
+    dot: mods.includes("."),
+    beams: hasDouble ? 2 : (hasSingle ? 1 : 0)
+  };
+}
+
+// 單一音符直欄：數字(+附點) -> 減時線 -> 低音點
+function createNoteCol(info) {
+  if (info.kind !== "note") {
+    const el = document.createElement("span");
+    el.className = "rest-token";
+    el.textContent = info.text;
+    return el;
+  }
+
+  const col = document.createElement("span");
+  col.className = "note-col";
+
+  const top = document.createElement("span");
+  top.className = "note-top";
+
+  const numEl = document.createElement("span");
+  numEl.className = "note-num" + (info.high ? " high" : "");
+  numEl.textContent = info.num;
+  top.appendChild(numEl);
+
+  if (info.dot) {
+    const dotEl = document.createElement("span");
+    dotEl.className = "dot-mark";
+    dotEl.textContent = "·";
+    top.appendChild(dotEl);
+  }
+  col.appendChild(top);
+
+  if (info.beams > 0) {
+    const linesBox = document.createElement("span");
+    linesBox.className = "lines-box";
+    for (let i = 0; i < info.beams; i++) {
+      const bar = document.createElement("span");
+      bar.className = "line-bar";
+      linesBox.appendChild(bar);
+    }
+    col.appendChild(linesBox);
+  }
+
+  if (info.low) {
+    const lowEl = document.createElement("span");
+    lowEl.className = "low-dot";
+    lowEl.textContent = "•";
+    col.appendChild(lowEl);
+  }
+
+  return col;
+}
+
+function appendTokens(tokenList, container) {
+  const parsed = tokenList.map(parseNoteToken);
+  let i = 0;
+
+  while (i < parsed.length) {
+    const cur = parsed[i];
+
+    if (cur.kind === "break") {
+      i++;
+      continue;
+    }
+
+    if (cur.kind === "note" && cur.beams > 0) {
+      const run = document.createElement("span");
+      run.className = "beam-run";
+      while (i < parsed.length && parsed[i].kind === "note" && parsed[i].beams > 0) {
+        run.appendChild(createNoteCol(parsed[i]));
+        i++;
+      }
+      container.appendChild(run);
+    } else {
+      container.appendChild(createNoteCol(cur));
+      i++;
+    }
+  }
+}
+
+function createSlurOrTie(innerText, clsName) {
+  const wrap = document.createElement("span");
+  wrap.className = clsName;
+  const tokens = innerText.trim().split(/\s+/).filter(Boolean);
+  appendTokens(tokens, wrap);
+  return wrap;
+}
+
+function renderMeasureContent(text, container) {
+  const normalized = text.replace(/\//g, " / ");
+  const tokens = normalized.match(/\[[^\]]+\]|\{[^}]+\}|[^\s]+/g) || [];
+  let buf = [];
+
+  const flush = () => {
+    if (buf.length > 0) {
+      appendTokens(buf, container);
+      buf = [];
+    }
+  };
+
+  tokens.forEach(tok => {
+    if (tok.startsWith("[") && tok.endsWith("]")) {
+      flush();
+      container.appendChild(createSlurOrTie(tok.slice(1, -1), "slur-group"));
+    } else if (tok.startsWith("{") && tok.endsWith("}")) {
+      flush();
+      container.appendChild(createSlurOrTie(tok.slice(1, -1), "tie-group"));
+    } else {
+      buf.push(tok);
+    }
+  });
+
+  flush();
+}
+
+function renderScore(rawText, targetEl) {
+  targetEl.innerHTML = "";
+  const lines = rawText.split(/\r?\n/);
+
+  lines.forEach(line => {
+    if (!line.trim()) return;
+
+    const lineEl = document.createElement("div");
+    lineEl.className = "score-line";
+
+    const parts = line.split(/(\|:|:\||\|\||\|1|\|2|\|)/g);
+    let pendingBar = null;
+
+    parts.forEach(part => {
+      if (!part) return;
+
+      if (/^(\|:|:\||\|\||\|1|\|2|\|)$/.test(part)) {
+        pendingBar = part;
+        return;
+      }
+
+      if (part.trim()) {
+        const measureEl = document.createElement("div");
+        measureEl.className = "measure";
+
+        if (pendingBar) {
+          measureEl.appendChild(createBar(pendingBar));
+        }
+
+        const contentEl = document.createElement("span");
+        contentEl.className = "measure-content";
+        renderMeasureContent(part, contentEl);
+        measureEl.appendChild(contentEl);
+
+        lineEl.appendChild(measureEl);
+        pendingBar = null;
+      }
+    });
+
+    if (pendingBar) {
+      lineEl.appendChild(createBar(pendingBar));
+    }
+
+    targetEl.appendChild(lineEl);
+  });
+}
+
+function renderAll() {
+  document.getElementById("previewTitle").textContent = titleInput.value || "未命名樂譜";
+  document.getElementById("previewInfo").textContent = [
+    tempoInput.value,
+    timeInput.value,
+    keyInput.value
+  ].filter(Boolean).join("  ");
+
+  const px = fontSize.value;
+  fontLabel.textContent = px;
+
+  document.querySelectorAll(".score-container").forEach(box => {
+    box.style.fontSize = px + "px";
+  });
+
+  renderScore(part1.value, document.getElementById("preview1"));
+  renderScore(part2.value, document.getElementById("preview2"));
+
+  document.getElementById("part2Area").style.display = showPart2.checked ? "block" : "none";
+  paper.classList.toggle("landscape", orientationSelect.value === "landscape");
+}
+
+function printScore() {
+  renderAll();
+  const dir = orientationSelect.value;
+  let styleTag = document.getElementById("dynamicPrintStyle");
+  if (!styleTag) {
+    styleTag = document.createElement("style");
+    styleTag.id = "dynamicPrintStyle";
+    document.head.appendChild(styleTag);
+  }
+  styleTag.textContent = `@media print { @page { size: A4 ${dir}; margin: 12mm; } }`;
+  window.print();
+}
+
+songSelect.addEventListener("change", () => {
+  const chosen = songs.find(s => s.id === songSelect.value);
+  applySongToForm(chosen);
+});
+
+[titleInput, tempoInput, timeInput, keyInput, part1, part2, showPart2, fontSize, orientationSelect].forEach(el => {
+  el.addEventListener("input", renderAll);
+  el.addEventListener("change", renderAll);
+});
+
+refreshSongDropdown(songs[0].id);
+applySongToForm(songs[0]);
+</script>
+</body>
+</html>
